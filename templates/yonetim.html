@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-3">Yönetim</h4>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card kart h-100">
+      <div class="card-header bg-white"><b><i class="bi bi-people"></i> Kullanıcılar</b></div>
+      <table class="table table-sm mb-0">
+        {% for k in kullanicilar %}
+        <tr><td>{{ k.kullanici_adi }}</td><td><span class="badge text-bg-light">{{ ROLLER[k.rol] }}</span></td>
+          <td class="text-end">{% if k.id != kullanici.id %}
+            <form method="post" onsubmit="return confirm('Kullanıcı silinsin mi?')">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="kullanici_sil">
+              <input type="hidden" name="id" value="{{ k.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+            </form>{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      <form method="post" class="card-body border-top">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="kullanici_ekle">
+        <input name="kullanici_adi" class="form-control form-control-sm mb-2" placeholder="Kullanıcı adı" required>
+        <input name="sifre" type="password" class="form-control form-control-sm mb-2" placeholder="Şifre (en az 8)" required minlength="8">
+        <select name="rol" class="form-select form-select-sm mb-2">
+          <option value="hazirlayici">Hazırlayıcı (talimat girer)</option>
+          <option value="onayci">Onaycı (onaylar, gönderir, iade eder)</option>
+          <option value="yonetici">Yönetici (her şey)</option>
+        </select>
+        <button class="btn btn-sm btn-primary">Ekle</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card kart h-100">
+      <div class="card-header bg-white"><b><i class="bi bi-key"></i> API anahtarları</b></div>
+      <table class="table table-sm mb-0">
+        {% for a in anahtarlar %}
+        <tr class="{{ '' if a.aktif else 'text-muted text-decoration-line-through' }}">
+          <td>{{ a.ad }}<br><span class="mono small">{{ a.on_ek }}…</span></td><td class="small">{{ a.olusturma }}</td>
+          <td class="text-end">{% if a.aktif %}
+            <form method="post" onsubmit="return confirm('Anahtar iptal edilsin mi? Bu anahtarı kullanan sistemler erişemez.')">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="anahtar_iptal">
+              <input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-link text-danger p-0">İptal</button>
+            </form>{% endif %}</td></tr>
+        {% else %}<tr><td class="text-muted small p-2">Henüz anahtar yok.</td></tr>{% endfor %}
+      </table>
+      <form method="post" class="card-body border-top">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="anahtar_olustur">
+        <input name="ad" class="form-control form-control-sm mb-2" placeholder="Kullanan sistem (ör. ERP, e-ticaret)" required>
+        <button class="btn btn-sm btn-primary">Anahtar oluştur</button>
+        <div class="form-text">Anahtar yalnızca bir kez gösterilir; veritabanında özeti saklanır.</div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card kart h-100">
+      <div class="card-header bg-white"><b><i class="bi bi-broadcast"></i> Webhooklar</b></div>
+      <table class="table table-sm mb-0">
+        {% for w in webhooklar %}
+        <tr><td class="small text-break">{{ w.url }}<br><span class="text-muted">{{ w.olaylar }}</span></td>
+          <td class="text-end">
+            <form method="post" onsubmit="return confirm('Webhook silinsin mi?')">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="webhook_sil">
+              <input type="hidden" name="id" value="{{ w.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+            </form></td></tr>
+        {% else %}<tr><td class="text-muted small p-2">Henüz webhook yok.</td></tr>{% endfor %}
+      </table>
+      <form method="post" class="card-body border-top">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="islem" value="webhook_ekle">
+        <input name="url" class="form-control form-control-sm mb-2" placeholder="https://erp.sirketiniz.local/odeme-bildirim" required>
+        <input name="olaylar" class="form-control form-control-sm mb-2" placeholder="* veya odeme.durum,pos.durum,hesap.hareket">
+        <button class="btn btn-sm btn-primary">Ekle</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

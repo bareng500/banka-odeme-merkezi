@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_makro.html" import rozet %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Ödeme talimatları</h4>
+  <div>
+    <a href="{{ url_for('talimat_yukle') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-upload"></i> CSV yükle</a>
+    <a href="{{ url_for('talimat_yeni') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Yeni talimat</a>
+  </div>
+</div>
+
+<form class="card kart card-body mb-3 row g-2 flex-row" method="get">
+  <div class="col-md-2"><select name="durum" class="form-select form-select-sm">
+    <option value="">Tüm durumlar</option>
+    {% for k in ['onay_bekliyor','onaylandi','gonderildi','basarili','hatali','reddedildi','iptal'] %}
+    <option value="{{ k }}" {{ 'selected' if request.args.durum == k }}>{{ DURUMLAR[k][0] }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-2"><select name="hesap_id" class="form-select form-select-sm">
+    <option value="">Tüm hesaplar</option>
+    {% for h in hesaplar %}<option value="{{ h.id }}" {{ 'selected' if request.args.hesap_id == h.id|string }}>{{ h.ad }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-2"><input type="date" name="baslangic" value="{{ request.args.baslangic }}" class="form-control form-control-sm" title="Ödeme tarihi başlangıç"></div>
+  <div class="col-md-2"><input type="date" name="bitis" value="{{ request.args.bitis }}" class="form-control form-control-sm" title="Ödeme tarihi bitiş"></div>
+  <div class="col-md-2"><input name="ara" value="{{ request.args.ara }}" placeholder="Alıcı, referans, açıklama" class="form-control form-control-sm"></div>
+  <div class="col-md-2 d-flex gap-1">
+    <button class="btn btn-sm btn-secondary flex-fill">Filtrele</button>
+    <button name="bicim" value="csv" class="btn btn-sm btn-outline-success" title="Banka toplu ödeme dosyası / Excel"><i class="bi bi-filetype-csv"></i></button>
+  </div>
+</form>
+
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="card kart">
+    <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+      <span class="text-muted small me-auto">{{ liste|length }} talimat · toplam <b>{{ toplam|para }}</b></span>
+      {% if kullanici.rol in ('onayci','yonetici') %}
+      <button name="islem" value="onayla" class="btn btn-sm btn-success"><i class="bi bi-check2-all"></i> Seçilenleri onayla</button>
+      <button name="islem" value="gonder" class="btn btn-sm btn-primary" onclick="return confirm('Seçilen onaylı talimatlar bankaya gönderilsin mi?')"><i class="bi bi-send"></i> Bankaya gönder</button>
+      {% endif %}
+      <input name="neden" class="form-control form-control-sm" style="width:14em" placeholder="Red nedeni (isteğe bağlı)">
+      <button name="islem" value="reddet" class="btn btn-sm btn-outline-danger" onclick="return confirm('Seçilen talimatlar reddedilsin mi?')"><i class="bi bi-x-circle"></i> Reddet</button>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light"><tr>
+        <th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.sec').forEach(c => c.checked = this.checked)"></th>
+        <th>Referans</th><th>Ödeme tarihi</th><th>Hesap</th><th>Alıcı</th><th>IBAN</th><th class="num">Tutar</th><th>Tür</th><th>Durum</th><th>Kaynak</th>
+      </tr></thead>
+      <tbody>
+      {% for t in liste %}
+      <tr>
+        <td><input type="checkbox" class="form-check-input sec" name="secili" value="{{ t.id }}"></td>
+        <td><a href="{{ url_for('talimat_detay', tid=t.id) }}" class="mono">{{ t.referans }}</a>
+          {% if t.harici_id %}<br><span class="small text-muted">{{ t.harici_id }}</span>{% endif %}</td>
+        <td>{{ t.odeme_tarihi }}</td>
+        <td class="small">{{ t.hesap_ad }}</td>
+        <td>{{ t.alici_unvan }}<br><span class="small text-muted">{{ t.aciklama or '' }}</span></td>
+        <td class="mono small">{{ t.alici_iban|iban_maske }}<br><span class="text-muted">{{ t.alici_iban|banka }}</span></td>
+        <td class="num">{{ t.tutar|para }} {{ t.doviz }}</td>
+        <td>{{ t.tur }}</td>
+        <td>{{ rozet(t.durum) }}{% if t.hata_mesaji %}<br><span class="small text-danger">{{ t.hata_mesaji }}</span>{% endif %}</td>
+        <td class="small text-muted">{{ t.kaynak }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="text-center text-muted p-4">Kayıt yok.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</form>
+{% endblock %}

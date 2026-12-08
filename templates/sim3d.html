@@ -1,0 +1,25 @@
+{% extends "odeme_base.html" %}
+{% block title %}Simülasyon Bankası · 3D Secure{% endblock %}
+{% block icerik %}
+<div class="card kart">
+  <div class="card-header bg-danger text-white"><i class="bi bi-bank"></i> Simülasyon Bankası · 3D Secure doğrulama</div>
+  <div class="card-body p-4">
+    <div class="alert alert-warning small py-2">Bu sayfa gerçek bir banka değildir. Akışı denemek için kullanılan simülasyondur.</div>
+    <table class="table table-sm small">
+      <tr><td>İşyeri sipariş no</td><td class="mono">{{ s.siparis_no }}</td></tr>
+      <tr><td>Tutar</td><td><b>{{ s.tutar }}</b></td></tr>
+      <tr><td>Kart</td><td class="mono">{{ s.kart_maske or '—' }}</td></tr>
+    </table>
+    <p>Cep telefonunuza gönderilen tek kullanımlık şifreyi girin (simülasyonda herhangi bir 6 hane).</p>
+    <form method="post" action="{{ url_for('sim3d_onay') }}">
+      {% for k in ['siparis_no','tutar','donus_url','kart_maske','on_sonuc','mesaj','banka_referans','yetki_kodu','on_imza'] %}
+      <input type="hidden" name="{{ k }}" value="{{ s[k] }}">{% endfor %}
+      <input class="form-control form-control-lg text-center mono mb-3" maxlength="6" inputmode="numeric" placeholder="______" autofocus>
+      <div class="d-flex gap-2">
+        <button name="karar" value="onay" class="btn btn-success flex-fill">Onayla</button>
+        <button name="karar" value="red" class="btn btn-outline-secondary flex-fill">İptal</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

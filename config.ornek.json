@@ -1,0 +1,9 @@
+{
+  "veritabani": "odeme_merkezi.db",
+  "gizli_anahtar": "buraya-uzun-rastgele-bir-deger-yazin",
+  "ilk_yonetici_sifresi": "admin",
+  "dis_adres": "http://localhost:5000",
+  "zamanlayici_saniye": 60,
+  "webhook_zaman_asimi": 10,
+  "dort_goz": true
+}

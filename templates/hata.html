@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="text-center mt-5">
+  <h1 class="display-5">{{ hata.code }}</h1>
+  <p class="lead">{{ hata.description }}</p>
+  <a href="{{ url_for('panel') }}" class="btn btn-primary">Ana sayfa</a>
+</div>
+{% endblock %}

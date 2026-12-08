@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-3">Alıcılar</h4>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card kart">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr><th>Unvan</th><th>IBAN</th><th>Banka</th><th>VKN/TCKN</th><th class="num">Talimat</th><th class="num">Ödenen</th><th></th></tr></thead>
+        {% for a in liste %}
+        <tr>
+          <td>{{ a.unvan }}{% if a.notlar %}<br><span class="small text-muted">{{ a.notlar }}</span>{% endif %}</td>
+          <td class="mono small">{{ a.iban|iban }}</td>
+          <td class="small">{{ a.iban|banka }}</td>
+          <td class="small">{{ a.vkn_tckn or '' }}</td>
+          <td class="num">{{ a.adet }}</td>
+          <td class="num">{{ a.odenen|para }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('talimat_yeni') }}?alici_id={{ a.id }}" title="Ödeme yap"><i class="bi bi-send"></i></a>
+            <form method="post" action="{{ url_for('alici_sil', aid=a.id) }}" class="d-inline" onsubmit="return confirm('Alıcı silinsin mi?')">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="text-center text-muted p-4">Henüz alıcı yok.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="card kart card-body">
+      <h6>Yeni alıcı</h6>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input name="unvan" class="form-control mb-2" placeholder="Unvan" required>
+      <input name="iban" class="form-control mb-2 mono" placeholder="IBAN" required>
+      <input name="vkn_tckn" class="form-control mb-2" placeholder="VKN / TCKN (isteğe bağlı)">
+      <input name="eposta" type="email" class="form-control mb-2" placeholder="E-posta (dekont için)">
+      <textarea name="notlar" class="form-control mb-2" rows="2" placeholder="Not"></textarea>
+      <button class="btn btn-primary">Kaydet</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Giriş · Banka Ödeme Merkezi{% endblock %}
+{% block icerik %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-4">
+    <div class="card kart">
+      <div class="card-body p-4">
+        <h4 class="mb-3"><i class="bi bi-shield-lock"></i> Giriş</h4>
+        <form method="post">
+          <div class="mb-3"><label class="form-label">Kullanıcı adı</label>
+            <input name="kullanici_adi" class="form-control" required autofocus></div>
+          <div class="mb-3"><label class="form-label">Şifre</label>
+            <input name="sifre" type="password" class="form-control" required></div>
+          <button class="btn btn-primary w-100">Giriş yap</button>
+        </form>
+        <p class="text-muted small mt-3 mb-0">İlk kurulumda kullanıcı adı <b>admin</b>, şifre config.json içindeki
+          <code>ilk_yonetici_sifresi</code> değeridir (varsayılan: admin). Girişten sonra değiştirin.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

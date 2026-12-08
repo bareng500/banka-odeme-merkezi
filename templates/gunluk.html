@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-3">İşlem günlüğü <span class="text-muted fs-6">(son 500 kayıt)</span></h4>
+<div class="card kart">
+  <table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Zaman</th><th>Kullanıcı</th><th>Olay</th><th>Nesne</th><th>Detay</th></tr></thead>
+    {% for g in liste %}
+    <tr>
+      <td class="small text-nowrap">{{ g.zaman }}</td>
+      <td class="small">{{ g.kullanici or '' }}</td>
+      <td><span class="badge text-bg-light">{{ g.olay }}</span></td>
+      <td class="small">
+        {% if g.nesne == 'talimat' %}<a href="{{ url_for('talimat_detay', tid=g.nesne_id) }}">talimat #{{ g.nesne_id }}</a>
+        {% elif g.nesne == 'pos' %}<a href="{{ url_for('pos_detay', pid=g.nesne_id) }}">pos #{{ g.nesne_id }}</a>
+        {% elif g.nesne %}{{ g.nesne }} #{{ g.nesne_id }}{% endif %}</td>
+      <td class="small text-muted">{{ g.detay or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

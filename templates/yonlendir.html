@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Yönlendiriliyor…</title></head>
+<body onload="document.forms[0].submit()">
+  <form method="post" action="{{ eylem }}">
+    {% for ad, deger in alanlar.items() %}<input type="hidden" name="{{ ad }}" value="{{ deger }}">{% endfor %}
+    <noscript><button>Devam et</button></noscript>
+  </form>
+  <p style="font-family:sans-serif;text-align:center;margin-top:20vh">İşyerine yönlendiriliyorsunuz…</p>
+</body>
+</html>

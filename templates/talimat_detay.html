@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_makro.html" import rozet %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Talimat <span class="mono">{{ t.referans }}</span> {{ rozet(t.durum) }}</h4>
+  <a href="{{ url_for('talimatlar') }}" class="btn btn-sm btn-link">← Listeye dön</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card kart">
+      <table class="table mb-0">
+        <tr><th style="width:35%">Gönderen hesap</th><td>{{ t.hesap_ad }}<br><span class="mono small">{{ t.hesap_iban|iban }}</span></td></tr>
+        <tr><th>Alıcı</th><td>{{ t.alici_unvan }}</td></tr>
+        <tr><th>Alıcı IBAN</th><td class="mono">{{ t.alici_iban|iban }} <span class="text-muted small">({{ t.alici_iban|banka }})</span></td></tr>
+        <tr><th>Tutar</th><td><b>{{ t.tutar|para }} {{ t.doviz }}</b></td></tr>
+        <tr><th>Tür / ödeme tarihi</th><td>{{ t.tur }} · {{ t.odeme_tarihi }}</td></tr>
+        <tr><th>Açıklama</th><td>{{ t.aciklama or '—' }}</td></tr>
+        <tr><th>Harici belge no</th><td>{{ t.harici_id or '—' }}</td></tr>
+        <tr><th>Kaynak</th><td>{{ t.kaynak }}{% if t.paket_id %} · paket #{{ t.paket_id }}{% endif %}</td></tr>
+        <tr><th>Oluşturan / onaylayan</th><td>{{ t.olusturan or '—' }} / {{ t.onaylayan or '—' }}</td></tr>
+        <tr><th>Banka referansı</th><td class="mono">{{ t.banka_referans or '—' }}</td></tr>
+        {% if t.hata_mesaji %}<tr><th>Mesaj</th><td class="text-danger">{{ t.hata_mesaji }}</td></tr>{% endif %}
+        <tr><th>Hesap hareketi</th><td>{% if hareket %}<i class="bi bi-check-circle text-success"></i> {{ hareket.tarih }} · {{ hareket.tutar|para }} ({{ hareket.banka_hareket_id }}){% else %}<span class="text-muted">Henüz eşleşmedi</span>{% endif %}</td></tr>
+      </table>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% macro buton(islem, etiket, renk, onay='') %}
+      <form method="post" action="{{ url_for('talimat_islem', tid=t.id, islem=islem) }}" {% if onay %}onsubmit="return confirm('{{ onay }}')"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-{{ renk }}">{{ etiket }}</button>
+      </form>
+      {% endmacro %}
+      {% if t.durum == 'onay_bekliyor' and kullanici.rol in ('onayci','yonetici') %}{{ buton('onayla', 'Onayla', 'success') }}{% endif %}
+      {% if t.durum == 'onaylandi' and kullanici.rol in ('onayci','yonetici') %}{{ buton('gonder', 'Şimdi bankaya gönder', 'primary', 'Talimat bankaya gönderilsin mi?') }}{% endif %}
+      {% if t.durum == 'gonderildi' %}{{ buton('sorgula', 'Banka durumunu sorgula', 'outline-primary') }}{% endif %}
+      {% if t.durum == 'hatali' %}{{ buton('yeniden', 'Yeniden onaya gönder', 'outline-warning') }}{% endif %}
+      {% if t.durum in ('onay_bekliyor','onaylandi') %}
+      <form method="post" action="{{ url_for('talimat_islem', tid=t.id, islem='reddet') }}" class="d-flex gap-1" onsubmit="return confirm('Talimat reddedilsin mi?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input name="neden" class="form-control" placeholder="Red nedeni">
+        <button class="btn btn-outline-danger">Reddet</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card kart">
+      <div class="card-header bg-white"><b>İşlem geçmişi</b></div>
+      <ul class="list-group list-group-flush">
+        {% for g in gecmis %}
+        <li class="list-group-item small"><span class="text-muted">{{ g.zaman }}</span> · <b>{{ g.olay.replace('talimat_', '') }}</b>
+          {% if g.kullanici %}· {{ g.kullanici }}{% endif %}{% if g.detay %}<br><span class="text-muted">{{ g.detay }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

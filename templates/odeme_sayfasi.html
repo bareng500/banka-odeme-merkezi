@@ -1,0 +1,66 @@
+{% extends "odeme_base.html" %}
+{% block icerik %}
+<div class="card kart">
+  <div class="card-body p-4">
+    <div class="text-muted small">Ödenecek tutar</div>
+    <div class="fs-2 fw-semibold mb-1">{{ i.tutar|para }} {{ i.doviz }}</div>
+    <div class="small text-muted mb-3">{{ i.aciklama or '' }}{% if i.taksit > 1 %} · {{ i.taksit }} taksit{% endif %} · <span class="mono">{{ i.siparis_no }}</span></div>
+
+    {# Kart alanları, bağlı bankanın beklediği adlarla doğrudan bankanın 3D adresine gönderilir.
+       'form' modunda kart bilgisi bu sunucuya hiç gelmez. #}
+    <form method="post" action="{{ eylem }}" id="odeme_formu" autocomplete="on">
+      {% for ad, deger in gizli.items() %}<input type="hidden" name="{{ ad }}" value="{{ deger }}">{% endfor %}
+      <div class="mb-3">
+        <label class="form-label">Kart üzerindeki isim</label>
+        <input name="{{ alanlar.ad }}" class="form-control" autocomplete="cc-name" value="{{ i.musteri_ad or '' }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Kart numarası</label>
+        <input name="{{ alanlar.no }}" id="kart_no" class="form-control mono" inputmode="numeric" autocomplete="cc-number"
+               maxlength="23" placeholder="•••• •••• •••• ••••" required>
+        <div class="form-text" id="kart_bilgi"></div>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-4"><label class="form-label">Ay</label>
+          <select name="{{ alanlar.ay }}" class="form-select" autocomplete="cc-exp-month" required>
+            {% for a in range(1, 13) %}<option value="{{ '%02d' % a }}">{{ '%02d' % a }}</option>{% endfor %}
+          </select></div>
+        <div class="col-4"><label class="form-label">Yıl</label>
+          <select name="{{ alanlar.yil }}" class="form-select" autocomplete="cc-exp-year" required>
+            {% set y = bugun[:4]|int %}
+            {% for n in range(y, y + 12) %}<option value="{{ '%02d' % (n % 100) }}">{{ n }}</option>{% endfor %}
+          </select></div>
+        <div class="col-4"><label class="form-label">CVV</label>
+          <input name="{{ alanlar.cvv }}" class="form-control mono" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required></div>
+      </div>
+      <button class="btn btn-primary w-100 btn-lg" id="ode"><i class="bi bi-shield-check"></i> {{ i.tutar|para }} {{ i.doviz }} öde</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block js %}
+<script>
+  const no = document.getElementById('kart_no');
+  function luhn(s) {
+    let t = 0, cift = false;
+    for (let i = s.length - 1; i >= 0; i--) {
+      let n = Number(s[i]);
+      if (cift) { n *= 2; if (n > 9) n -= 9; }
+      t += n; cift = !cift;
+    }
+    return s.length >= 12 && t % 10 === 0;
+  }
+  no.addEventListener('input', () => {
+    const r = no.value.replace(/\D/g, '').slice(0, 19);
+    no.value = r.replace(/(.{4})/g, '$1 ').trim();
+    const b = document.getElementById('kart_bilgi');
+    b.textContent = r.length < 12 ? '' : (luhn(r) ? '' : 'Kart numarasını kontrol edin');
+    b.className = 'form-text text-danger';
+  });
+  document.getElementById('odeme_formu').addEventListener('submit', (e) => {
+    // Bankaya boşluksuz numara gönder
+    no.value = no.value.replace(/\D/g, '');
+    document.getElementById('ode').disabled = true;
+  });
+</script>
+{% endblock %}

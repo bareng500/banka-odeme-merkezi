@@ -1,0 +1,4 @@
+{% macro rozet(durum) -%}
+{%- set d = DURUMLAR.get(durum, (durum, 'secondary')) -%}
+<span class="badge text-bg-{{ d[1] }}">{{ d[0] }}</span>
+{%- endmacro %}

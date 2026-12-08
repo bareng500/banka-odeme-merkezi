@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">{{ hesap.ad }}</h4>
+    <span class="mono small text-muted">{{ hesap.iban|iban }}</span> · Bakiye <b>{{ hesap.bakiye|para }} {{ hesap.doviz }}</b>
+  </div>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm">
+      <a href="{{ url_for('hesap_hareketleri', hid=hesap.id) }}" class="btn btn-outline-secondary {{ 'active' if not request.args }}">Tümü</a>
+      <a href="{{ url_for('hesap_hareketleri', hid=hesap.id, yon='giris') }}" class="btn btn-outline-secondary {{ 'active' if request.args.yon == 'giris' }}">Gelen</a>
+      <a href="{{ url_for('hesap_hareketleri', hid=hesap.id, yon='cikis') }}" class="btn btn-outline-secondary {{ 'active' if request.args.yon == 'cikis' }}">Giden</a>
+      <a href="{{ url_for('hesap_hareketleri', hid=hesap.id, eslesmemis=1) }}" class="btn btn-outline-secondary {{ 'active' if request.args.eslesmemis }}">Eşleşmemiş çıkışlar</a>
+    </div>
+    <form method="post" action="{{ url_for('hesap_senkronize', hid=hesap.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-arrow-repeat"></i> Bankadan çek</button>
+    </form>
+  </div>
+</div>
+<div class="card kart">
+  <table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Tarih</th><th>Açıklama</th><th>Karşı taraf</th><th class="num">Tutar</th><th class="num">Bakiye</th><th>Eşleşen talimat</th></tr></thead>
+    {% for h in liste %}
+    <tr>
+      <td class="small">{{ h.tarih }}</td>
+      <td>{{ h.aciklama or '' }}<br><span class="mono small text-muted">{{ h.banka_hareket_id }}</span></td>
+      <td>{{ h.karsi_unvan or '' }}<br><span class="mono small text-muted">{{ (h.karsi_iban or '')|iban_maske }}</span></td>
+      <td class="num {{ 'text-success' if h.tutar > 0 else 'text-danger' }}">{{ h.tutar|para }}</td>
+      <td class="num">{{ h.bakiye|para }}</td>
+      <td>{% if h.talimat_ref %}<a class="mono small" href="{{ url_for('talimat_detay', tid=h.eslesen_talimat_id) }}">{{ h.talimat_ref }}</a>
+          {% elif h.tutar < 0 %}<span class="badge text-bg-warning">eşleşmedi</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted p-4">Hareket yok. "Bankadan çek" ile güncelleyin.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

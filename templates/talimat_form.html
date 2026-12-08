@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-3">Yeni ödeme talimatı</h4>
+<form method="post" class="card kart card-body" style="max-width:760px">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Gönderen hesap</label>
+      <select name="hesap_id" class="form-select" required>
+        {% for h in hesaplar %}
+        <option value="{{ h.id }}" {{ 'selected' if veri.hesap_id == h.id|string }}>{{ h.ad }} · {{ h.bakiye|para }} {{ h.doviz }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Kayıtlı alıcı</label>
+      <select name="alici_id" id="alici_id" class="form-select">
+        <option value="">— Elle gir —</option>
+        {% for a in alicilar %}
+        <option value="{{ a.id }}" data-unvan="{{ a.unvan }}" data-iban="{{ a.iban }}" {{ 'selected' if veri.alici_id == a.id|string }}>{{ a.unvan }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Alıcı unvanı</label>
+      <input name="alici_unvan" id="alici_unvan" value="{{ veri.alici_unvan }}" class="form-control" maxlength="140">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Alıcı IBAN</label>
+      <input name="alici_iban" id="alici_iban" value="{{ veri.alici_iban }}" class="form-control mono" placeholder="TR.. .... .... .... .... .... ..">
+      <div class="form-text" id="iban_bilgi"></div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Tutar</label>
+      <input name="tutar" value="{{ veri.tutar }}" class="form-control num" placeholder="0,00" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Tür</label>
+      <select name="tur" class="form-select">
+        {% for k in ['EFT','HAVALE','FAST'] %}<option {{ 'selected' if veri.tur == k }}>{{ k }}</option>{% endfor %}
+      </select>
+      <div class="form-text">FAST: 7/24 anlık, tek işlem üst sınırı vardır. HAVALE: aynı banka.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Ödeme tarihi</label>
+      <input type="date" name="odeme_tarihi" value="{{ veri.odeme_tarihi or bugun }}" min="{{ bugun }}" class="form-control">
+    </div>
+    <div class="col-md-8">
+      <label class="form-label">Açıklama</label>
+      <input name="aciklama" value="{{ veri.aciklama }}" class="form-control" maxlength="140" placeholder="Ör. Fatura no / dönem">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Harici belge no</label>
+      <input name="harici_id" value="{{ veri.harici_id }}" class="form-control" placeholder="ERP belge no (tekrarı önler)">
+    </div>
+    <div class="col-12 form-check ms-2">
+      <input type="checkbox" name="alici_kaydet" value="1" id="alici_kaydet" class="form-check-input">
+      <label for="alici_kaydet" class="form-check-label">Bu alıcıyı listeye kaydet</label>
+    </div>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-primary"><i class="bi bi-send-check"></i> Onaya gönder</button>
+    <a href="{{ url_for('talimatlar') }}" class="btn btn-link">Vazgeç</a>
+  </div>
+</form>
+{% endblock %}
+{% block js %}
+<script>
+  const sec = document.getElementById('alici_id');
+  sec.addEventListener('change', () => {
+    const o = sec.selectedOptions[0];
+    document.getElementById('alici_unvan').value = o.dataset.unvan || '';
+    document.getElementById('alici_iban').value = o.dataset.iban || '';
+    ibanKontrol();
+  });
+  // İstemci tarafı hızlı IBAN kontrolü (asıl doğrulama sunucuda yapılır)
+  function ibanGecerli(iban) {
+    iban = iban.replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
+    const d = iban.slice(4) + iban.slice(0, 4);
+    let kalan = 0;
+    for (const c of d) {
+      const n = isNaN(c) ? (c.charCodeAt(0) - 55).toString() : c;
+      for (const r of n) kalan = (kalan * 10 + Number(r)) % 97;
+    }
+    return kalan === 1;
+  }
+  function ibanKontrol() {
+    const v = document.getElementById('alici_iban').value;
+    const b = document.getElementById('iban_bilgi');
+    if (!v) { b.textContent = ''; return; }
+    const ok = ibanGecerli(v);
+    b.textContent = ok ? 'IBAN geçerli' : 'IBAN geçersiz';
+    b.className = 'form-text ' + (ok ? 'text-success' : 'text-danger');
+  }
+  document.getElementById('alici_iban').addEventListener('input', ibanKontrol);
+</script>
+{% endblock %}

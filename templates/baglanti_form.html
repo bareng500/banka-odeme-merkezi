@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block icerik %}
+{% set secili = ((kayit.tur ~ ':' ~ kayit.adaptor) if kayit and kayit.tur else (kayit.adaptor if kayit else '')) %}
+<h4 class="mb-3">{{ 'Bağlantıyı düzenle' if kayit and kayit.id else 'Yeni banka bağlantısı' }}</h4>
+<form method="post" class="card kart card-body" style="max-width:820px">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Bağlantı adı</label>
+      <input name="ad" value="{{ kayit.ad if kayit else '' }}" class="form-control" placeholder="Ör. Akbank Sanal POS" required></div>
+    <div class="col-md-6"><label class="form-label">Adaptör</label>
+      <select name="adaptor" id="adaptor" class="form-select">
+        {% for tur, anahtar, ad, alanlar in adaptorler %}
+        <option value="{{ tur }}:{{ anahtar }}" {{ 'selected' if secili == tur ~ ':' ~ anahtar }}>{{ ad }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="col-12"><label class="form-label">Ayarlar (JSON)</label>
+      <textarea name="ayarlar" id="ayarlar" rows="12" class="form-control mono">{{ kayit.ayarlar if kayit else '{}' }}</textarea>
+      <div class="form-text">Anahtarlar ve uç nokta adresleri. Bu değerler veritabanında saklanır; veritabanı dosyasına erişimi kısıtlayın.
+        <a href="#" id="sablon">Seçili adaptörün şablonunu doldur</a></div></div>
+    <div class="col-12 form-check ms-2">
+      <input type="checkbox" name="aktif" value="1" id="aktif" class="form-check-input" {{ 'checked' if not kayit or kayit.aktif }}>
+      <label class="form-check-label" for="aktif">Aktif</label></div>
+  </div>
+  <div class="mt-3">
+    <button class="btn btn-primary">Kaydet</button>
+    <a href="{{ url_for('baglantilar') }}" class="btn btn-link">Vazgeç</a>
+  </div>
+</form>
+<script>
+  const SABLONLAR = {{ sablonlar|tojson }};
+  document.getElementById('sablon').addEventListener('click', (e) => {
+    e.preventDefault();
+    const s = SABLONLAR[document.getElementById('adaptor').value] || {};
+    document.getElementById('ayarlar').value = JSON.stringify(s, null, 2);
+  });
+</script>
+{% endblock %}

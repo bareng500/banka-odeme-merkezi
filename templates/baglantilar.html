@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Banka bağlantıları</h4>
+  <a href="{{ url_for('baglanti_form') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Yeni bağlantı</a>
+</div>
+<div class="card kart mb-4">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>Ad</th><th>Tür</th><th>Adaptör</th><th>Durum</th><th>Oluşturma</th><th></th></tr></thead>
+    {% for b in liste %}
+    <tr>
+      <td>{{ b.ad }}</td>
+      <td>{{ 'Hesap (EFT/havale)' if b.tur == 'hesap' else 'Sanal POS' }}</td>
+      <td><span class="badge text-bg-light">{{ b.adaptor }}</span></td>
+      <td>{% if b.aktif %}<span class="badge text-bg-success">Aktif</span>{% else %}<span class="badge text-bg-secondary">Pasif</span>{% endif %}</td>
+      <td class="small">{{ b.olusturma }}</td>
+      <td class="text-end"><a href="{{ url_for('baglanti_form', bid=b.id) }}" class="btn btn-sm btn-outline-primary">Düzenle</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<h6>Desteklenen adaptörler</h6>
+<div class="row g-3">
+  {% for tur, anahtar, ad, alanlar in adaptorler %}
+  <div class="col-md-4">
+    <div class="card kart h-100"><div class="card-body small">
+      <b>{{ ad }}</b> <span class="badge text-bg-light">{{ anahtar }}</span>
+      <div class="text-muted mb-2">{{ 'Hesap entegrasyonu' if tur == 'hesap' else 'Sanal POS' }}</div>
+      {% if alanlar %}<ul class="mb-0">{% for k, etiket, ornek in alanlar %}<li><code>{{ k }}</code> {{ etiket }}</li>{% endfor %}</ul>
+      {% else %}<span class="text-muted">Ayar gerektirmez.</span>{% endif %}
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

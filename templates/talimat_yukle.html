@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-3">Toplu talimat yükleme</h4>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <form method="post" enctype="multipart/form-data" class="card kart card-body">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="mb-3"><label class="form-label">Gönderen hesap</label>
+        <select name="hesap_id" class="form-select" required>
+          {% for h in hesaplar %}<option value="{{ h.id }}">{{ h.ad }} · {{ h.bakiye|para }} {{ h.doviz }}</option>{% endfor %}
+        </select></div>
+      <div class="mb-3"><label class="form-label">Paket adı</label>
+        <input name="paket_adi" class="form-control" placeholder="Ör. Aralık tedarikçi ödemeleri"></div>
+      <div class="mb-3"><label class="form-label">CSV dosyası</label>
+        <input type="file" name="dosya" accept=".csv,.txt" class="form-control" required></div>
+      <button class="btn btn-primary"><i class="bi bi-upload"></i> Yükle ve onaya gönder</button>
+    </form>
+  </div>
+  <div class="col-lg-6">
+    <div class="card kart card-body small">
+      <h6>Dosya biçimi</h6>
+      <p>İlk satır başlık olmalıdır. Ayraç olarak <code>;</code>, <code>,</code> veya sekme kullanılabilir.
+        Excel'de "CSV (noktalı virgülle ayrılmış)" olarak kaydedebilirsiniz. UTF-8 ve Windows-1254 kodlamaları desteklenir.</p>
+      <table class="table table-sm">
+        <tr><td><code>alici_unvan</code></td><td>Zorunlu</td></tr>
+        <tr><td><code>alici_iban</code></td><td>Zorunlu, mod-97 kontrolünden geçmeli</td></tr>
+        <tr><td><code>tutar</code></td><td>Zorunlu; <code>12.500,00</code> veya <code>12500.00</code></td></tr>
+        <tr><td><code>aciklama</code></td><td>İsteğe bağlı, en fazla 140 karakter</td></tr>
+        <tr><td><code>odeme_tarihi</code></td><td>YYYY-AA-GG; boşsa bugün</td></tr>
+        <tr><td><code>tur</code></td><td>EFT, HAVALE veya FAST; boşsa EFT</td></tr>
+        <tr><td><code>harici_id</code></td><td>ERP belge no; aynı numara ikinci kez yüklenmez</td></tr>
+      </table>
+      <a href="{{ url_for('ornek_csv') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Örnek dosya</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

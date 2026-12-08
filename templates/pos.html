@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_makro.html" import rozet %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Sanal POS işlemleri</h4>
+  <form method="get" class="d-flex gap-1">
+    <select name="durum" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">Tüm durumlar</option>
+      {% for k in ['baslatildi','basarili','basarisiz','kismi_iade','iade','iptal'] %}
+      <option value="{{ k }}" {{ 'selected' if request.args.durum == k }}>{{ DURUMLAR[k][0] }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card kart">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr><th>Sipariş no</th><th>Tarih</th><th>Müşteri</th><th>POS</th><th>Kart</th><th class="num">Tutar</th><th>Taksit</th><th>Durum</th></tr></thead>
+        {% for p in liste %}
+        <tr>
+          <td><a href="{{ url_for('pos_detay', pid=p.id) }}" class="mono">{{ p.siparis_no }}</a>
+            {% if p.harici_id %}<br><span class="small text-muted">{{ p.harici_id }}</span>{% endif %}</td>
+          <td class="small">{{ p.olusturma }}</td>
+          <td>{{ p.musteri_ad or '' }}<br><span class="small text-muted">{{ p.aciklama or '' }}</span></td>
+          <td class="small">{{ p.baglanti_ad }}</td>
+          <td class="mono small">{{ p.kart_maske or '' }}</td>
+          <td class="num">{{ p.tutar|para }} {{ p.doviz }}{% if p.iade_tutari %}<br><span class="small text-danger">-{{ p.iade_tutari|para }}</span>{% endif %}</td>
+          <td>{{ p.taksit }}</td>
+          <td>{{ rozet(p.durum) }}</td>
+        </tr>
+        {% else %}<tr><td colspan="8" class="text-center text-muted p-4">Henüz işlem yok.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="card kart card-body">
+      <h6><i class="bi bi-link-45deg"></i> Ödeme linki oluştur</h6>
+      <p class="small text-muted">Müşteriye gönderilen link, kart bilgilerinin girildiği 3D Secure ödeme sayfasını açar.</p>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <select name="baglanti_id" class="form-select mb-2" required>
+        {% for b in baglantilar %}<option value="{{ b.id }}">{{ b.ad }} ({{ b.adaptor }})</option>{% endfor %}
+      </select>
+      <div class="input-group mb-2">
+        <input name="tutar" class="form-control num" placeholder="Tutar" required>
+        <select name="doviz" class="form-select" style="max-width:6em"><option>TRY</option><option>USD</option><option>EUR</option></select>
+      </div>
+      <select name="taksit" class="form-select mb-2">
+        <option value="1">Tek çekim</option>
+        {% for n in [2,3,6,9,12] %}<option value="{{ n }}">{{ n }} taksit</option>{% endfor %}
+      </select>
+      <input name="musteri_ad" class="form-control mb-2" placeholder="Müşteri adı">
+      <input name="musteri_eposta" type="email" class="form-control mb-2" placeholder="Müşteri e-posta">
+      <input name="aciklama" class="form-control mb-2" placeholder="Açıklama (ör. Sipariş 1045)">
+      <input name="harici_id" class="form-control mb-2" placeholder="Harici sipariş no (isteğe bağlı)">
+      <button class="btn btn-primary">Link oluştur</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

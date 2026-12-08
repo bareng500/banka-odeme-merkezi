@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h4 class="mb-1">REST API (v1)</h4>
+<p class="text-muted">ERP, muhasebe ve e-ticaret sistemlerinin ödeme talimatı göndermesi, durum sorgulaması ve kartlı tahsilat başlatması için.
+  Temel adres: <code>{{ taban }}</code>. Her istekte <code>X-API-Key</code> başlığı gerekir (Yönetim → API anahtarları).</p>
+
+<div class="card kart mb-3"><div class="card-body">
+<table class="table table-sm">
+  <thead><tr><th>Yöntem</th><th>Yol</th><th>Açıklama</th></tr></thead>
+  <tr><td><span class="badge text-bg-success">POST</span></td><td><code>/odemeler</code></td><td>Tek (nesne) veya toplu (liste, en fazla 500) ödeme talimatı. Talimatlar onaya düşer.</td></tr>
+  <tr><td><span class="badge text-bg-primary">GET</span></td><td><code>/odemeler?durum=&amp;harici_id=&amp;hesap_id=&amp;baslangic=&amp;limit=</code></td><td>Talimat listesi</td></tr>
+  <tr><td><span class="badge text-bg-primary">GET</span></td><td><code>/odemeler/{referans veya harici_id}</code></td><td>Talimat durumu</td></tr>
+  <tr><td><span class="badge text-bg-danger">DELETE</span></td><td><code>/odemeler/{referans}</code></td><td>Onay bekleyen talimatı iptal eder</td></tr>
+  <tr><td><span class="badge text-bg-primary">GET</span></td><td><code>/hesaplar</code></td><td>Hesaplar ve son bilinen bakiyeler</td></tr>
+  <tr><td><span class="badge text-bg-primary">GET</span></td><td><code>/hesaplar/{id}/hareketler?baslangic=&amp;bitis=</code></td><td>Hesap hareketleri (ekstre)</td></tr>
+  <tr><td><span class="badge text-bg-success">POST</span></td><td><code>/pos/odemeler</code></td><td>Kartlı ödeme başlatır; yanıttaki <code>odeme_url</code> müşteriye açılır</td></tr>
+  <tr><td><span class="badge text-bg-primary">GET</span></td><td><code>/pos/odemeler/{siparis_no veya harici_id}</code></td><td>POS işlem durumu</td></tr>
+  <tr><td><span class="badge text-bg-success">POST</span></td><td><code>/pos/odemeler/{siparis_no}/iade</code></td><td>Tam veya kısmi iade: <code>{"tutar": 50.00}</code></td></tr>
+  <tr><td><span class="badge text-bg-success">POST</span></td><td><code>/pos/odemeler/{siparis_no}/iptal</code></td><td>Gün sonu öncesi iptal</td></tr>
+</table>
+</div></div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <h6>Ödeme talimatı gönderme</h6>
+<pre class="bg-dark text-light p-3 rounded small">curl -X POST {{ taban }}/odemeler \
+  -H "X-API-Key: bom_..." -H "Content-Type: application/json" \
+  -d '{
+    "hesap_id": 1,
+    "alici_unvan": "Örnek Tedarikçi A.Ş.",
+    "alici_iban": "TR.. .... .... .... .... .... ..",
+    "tutar": 12500.00,
+    "tur": "EFT",
+    "aciklama": "Fatura 2026-145",
+    "odeme_tarihi": "{{ bugun }}",
+    "harici_id": "ERP-0001"
+  }'</pre>
+    <p class="small text-muted">Aynı <code>harici_id</code> ile ikinci istek yeni talimat açmaz, mevcut talimatı döner (idempotent).
+      Yanıt kodları: 201 oluşturuldu, 207 toplu istekte kısmi hata, 422 doğrulama hatası, 401 anahtar hatası.</p>
+  </div>
+  <div class="col-lg-6">
+    <h6>Kartlı tahsilat başlatma</h6>
+<pre class="bg-dark text-light p-3 rounded small">curl -X POST {{ taban }}/pos/odemeler \
+  -H "X-API-Key: bom_..." -H "Content-Type: application/json" \
+  -d '{"tutar": 349.90, "taksit": 3, "musteri_ad": "Ayşe Y.",
+       "aciklama": "Sipariş 1045", "harici_id": "WEB-1045",
+       "donus_url": "https://magaza.example.com/siparis/1045"}'</pre>
+    <p class="small text-muted"><code>baglanti_id</code> verilmezse ilk aktif POS kullanılır. Desteklenen POS adaptörleri:
+      {% for k in pos_adaptorleri %}<code>{{ k }}</code>{{ ', ' if not loop.last }}{% endfor %}.</p>
+  </div>
+</div>
+
+<h6 class="mt-3">Webhook bildirimleri</h6>
+<p class="small">Durum değiştiğinde kayıtlı adreslere <code>POST</code> gönderilir. Olaylar: <code>odeme.durum</code>, <code>pos.durum</code>, <code>hesap.hareket</code>.
+  Gövdenin HMAC-SHA256 imzası <code>X-Imza</code> başlığındadır; webhook eklerken verilen anahtarla doğrulayın:</p>
+<pre class="bg-dark text-light p-3 rounded small">import hmac, hashlib
+beklenen = hmac.new(ANAHTAR.encode(), request.body, hashlib.sha256).hexdigest()
+assert hmac.compare_digest(beklenen, request.headers["X-Imza"])</pre>
+<p class="small">Talimat durumları: <code>onay_bekliyor → onaylandi → gonderildi → basarili | hatali</code>, ayrıca <code>reddedildi</code>, <code>iptal</code>.</p>
+{% endblock %}

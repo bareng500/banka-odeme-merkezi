@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_makro.html" import rozet %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">POS işlemi <span class="mono">{{ i.siparis_no }}</span> {{ rozet(i.durum) }}</h4>
+  <a href="{{ url_for('pos_listesi') }}" class="btn btn-sm btn-link">← Listeye dön</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    {% if i.durum == 'baslatildi' %}
+    <div class="card kart card-body mb-3">
+      <label class="form-label small text-muted">Ödeme linki</label>
+      <div class="input-group">
+        <input id="link" class="form-control mono" value="{{ link }}" readonly>
+        <button class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('link').value); this.textContent='Kopyalandı'">Kopyala</button>
+        <a class="btn btn-outline-primary" href="{{ link }}" target="_blank">Aç</a>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card kart">
+      <table class="table mb-0">
+        <tr><th style="width:35%">POS</th><td>{{ i.baglanti_ad }}</td></tr>
+        <tr><th>Tutar</th><td><b>{{ i.tutar|para }} {{ i.doviz }}</b> · {{ 'Tek çekim' if i.taksit == 1 else i.taksit ~ ' taksit' }}</td></tr>
+        <tr><th>İade edilen</th><td>{{ i.iade_tutari|para }} {{ i.doviz }}</td></tr>
+        <tr><th>Müşteri</th><td>{{ i.musteri_ad or '—' }} {{ i.musteri_eposta or '' }}</td></tr>
+        <tr><th>Açıklama</th><td>{{ i.aciklama or '—' }}</td></tr>
+        <tr><th>Harici sipariş no</th><td>{{ i.harici_id or '—' }}</td></tr>
+        <tr><th>Kart</th><td class="mono">{{ i.kart_maske or '—' }}</td></tr>
+        <tr><th>Banka referansı / yetki kodu</th><td class="mono">{{ i.banka_referans or '—' }} / {{ i.yetki_kodu or '—' }}</td></tr>
+        {% if i.hata_mesaji %}<tr><th>Mesaj</th><td class="text-danger">{{ i.hata_mesaji }}</td></tr>{% endif %}
+        <tr><th>Oluşturma / güncelleme</th><td class="small">{{ i.olusturma }} / {{ i.guncelleme }}</td></tr>
+      </table>
+    </div>
+    {% if i.durum in ('basarili','kismi_iade') and kullanici.rol in ('onayci','yonetici') %}
+    <div class="d-flex gap-2 mt-3">
+      <form method="post" action="{{ url_for('pos_islem', pid=i.id, islem='iade') }}" class="d-flex gap-1" onsubmit="return confirm('İade yapılsın mı?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input name="tutar" class="form-control num" style="width:9em" value="{{ (i.tutar - i.iade_tutari)|round(2) }}">
+        <button class="btn btn-outline-warning">İade et</button>
+      </form>
+      {% if i.durum == 'basarili' %}
+      <form method="post" action="{{ url_for('pos_islem', pid=i.id, islem='iptal') }}" onsubmit="return confirm('İşlem iptal edilsin mi? (gün sonu öncesi)')">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-outline-danger">İptal et</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card kart">
+      <div class="card-header bg-white"><b>İşlem geçmişi</b></div>
+      <ul class="list-group list-group-flush">
+        {% for g in gecmis %}
+        <li class="list-group-item small"><span class="text-muted">{{ g.zaman }}</span> · <b>{{ g.olay.replace('pos_', '') }}</b>
+          {% if g.kullanici %}· {{ g.kullanici }}{% endif %}{% if g.detay %}<br><span class="text-muted">{{ g.detay }}</span>{% endif %}</li>
+        {% else %}<li class="list-group-item small text-muted">Henüz hareket yok.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_makro.html" import rozet %}
+{% block icerik %}
+<div class="row g-3 mb-4">
+  {% for anahtar, baslik, ikon in [('onay_bekliyor','Onay bekleyen','hourglass-split'),('onaylandi','Gönderime hazır','check2-circle'),('gonderildi','Bankada işlemde','arrow-left-right'),('hatali','Hatalı','exclamation-triangle')] %}
+  {% set s = sayilar.get(anahtar, (0, 0)) %}
+  <div class="col-md-3">
+    <a class="text-decoration-none" href="{{ url_for('talimatlar', durum=anahtar) }}">
+    <div class="card kart h-100"><div class="card-body">
+      <div class="text-muted small"><i class="bi bi-{{ ikon }}"></i> {{ baslik }}</div>
+      <div class="stat text-dark">{{ s[0] }}</div>
+      <div class="small text-muted">{{ (s[1] or 0)|para }} ₺</div>
+    </div></div></a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card kart mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <b>Banka hesapları</b><a href="{{ url_for('hesaplar') }}" class="small">Tümü</a></div>
+      <table class="table table-sm mb-0">
+        {% for h in hesaplar %}
+        <tr>
+          <td><a href="{{ url_for('hesap_hareketleri', hid=h.id) }}">{{ h.ad }}</a><br>
+            <span class="text-muted small mono">{{ h.iban|iban_maske }}</span></td>
+          <td class="num"><b>{{ h.bakiye|para }}</b> {{ h.doviz }}<br><span class="text-muted small">{{ h.bakiye_zamani or 'güncellenmedi' }}</span></td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('hesap_senkronize', hid=h.id) }}">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-outline-secondary" title="Bakiye ve hareketleri bankadan çek"><i class="bi bi-arrow-repeat"></i></button>
+            </form></td>
+        </tr>
+        {% else %}<tr><td class="text-muted p-3">Henüz hesap yok.</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div class="card kart mb-3"><div class="card-body">
+      <div class="text-muted small"><i class="bi bi-credit-card"></i> Bugünkü sanal POS tahsilatı</div>
+      <div class="stat">{{ pos_bugun.toplam|para }} ₺</div>
+      <div class="small text-muted">{{ pos_bugun.adet }} başarılı işlem</div>
+    </div></div>
+    <div class="card kart"><div class="card-header bg-white"><b>Son 14 gün başarılı ödemeler</b></div>
+      <div class="card-body">
+        {% set enbuyuk = (gunluk_cikis|map(attribute='toplam')|max) if gunluk_cikis else 0 %}
+        {% for gun in gunluk_cikis %}
+        <div class="d-flex align-items-center mb-1 small">
+          <span class="me-2 text-muted" style="width:5.5em">{{ gun.gun[5:] }}</span>
+          <div class="flex-grow-1 bg-light rounded" style="height:14px">
+            <div class="bg-success rounded" style="height:14px;width:{{ ((gun.toplam / enbuyuk * 100) if enbuyuk else 0)|round(1) }}%"></div></div>
+          <span class="ms-2 num" style="width:8em">{{ gun.toplam|para }}</span>
+        </div>
+        {% else %}<span class="text-muted small">Henüz başarılı ödeme yok.</span>{% endfor %}
+      </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card kart mb-3">
+      <div class="card-header bg-white d-flex justify-content-between"><b>Son ödeme talimatları</b>
+        <a href="{{ url_for('talimat_yeni') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus"></i> Yeni talimat</a></div>
+      <table class="table table-sm table-hover mb-0">
+        {% for t in son %}
+        <tr><td><a href="{{ url_for('talimat_detay', tid=t.id) }}" class="mono">{{ t.referans }}</a></td>
+          <td>{{ t.alici_unvan }}</td><td class="num">{{ t.tutar|para }} {{ t.doviz }}</td><td>{{ rozet(t.durum) }}</td></tr>
+        {% else %}<tr><td class="text-muted p-3">Henüz talimat yok.</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div class="card kart">
+      <div class="card-header bg-white d-flex justify-content-between"><b>Son sanal POS işlemleri</b>
+        <a href="{{ url_for('pos_listesi') }}" class="small">Tümü</a></div>
+      <table class="table table-sm table-hover mb-0">
+        {% for p in son_pos %}
+        <tr><td><a href="{{ url_for('pos_detay', pid=p.id) }}" class="mono">{{ p.siparis_no }}</a></td>
+          <td>{{ p.musteri_ad or '' }}</td><td class="num">{{ p.tutar|para }} {{ p.doviz }}</td><td>{{ rozet(p.durum) }}</td></tr>
+        {% else %}<tr><td class="text-muted p-3">Henüz POS işlemi yok.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
