@@ -1,4 +1,5 @@
 """IBAN, kart ve tutar doğrulamaları."""
+import math
 import random
 import re
 
@@ -80,10 +81,18 @@ def kart_maskele(kart_no: str) -> str:
 
 
 def tutar_coz(deger) -> float:
-    """'1.234,56' veya '1234.56' biçimlerini kabul eder."""
+    """'1.234,56' veya '1234.56' biçimlerini kabul eder.
+
+    'nan', 'inf' gibi sonlu olmayan değerler (JSON'daki NaN/Infinity dahil) ValueError fırlatır;
+    aksi halde 'tutar <= 0' kontrollerinden geçip geçersiz talimat oluşturabilirlerdi.
+    """
     if isinstance(deger, (int, float)):
-        return round(float(deger), 2)
-    s = str(deger or "").strip().replace(" ", "")
-    if "," in s:
-        s = s.replace(".", "").replace(",", ".")
-    return round(float(s), 2)
+        sonuc = round(float(deger), 2)
+    else:
+        s = str(deger or "").strip().replace(" ", "")
+        if "," in s:
+            s = s.replace(".", "").replace(",", ".")
+        sonuc = round(float(s), 2)
+    if not math.isfinite(sonuc):
+        raise ValueError("Tutar sonlu bir sayı olmalı")
+    return sonuc

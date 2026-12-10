@@ -184,6 +184,7 @@ banka-odeme-merkezi/
 ├── servis.py            # İş kuralları: talimat yaşam döngüsü, mutabakat, POS, webhook, zamanlayıcı
 ├── db.py                # SQLite şeması ve yardımcılar
 ├── dogrulama.py         # IBAN (mod-97), Luhn, tutar ayrıştırma, maskeleme
+├── test_dogrulama.py    # dogrulama.py birim testleri: python -m unittest
 ├── ayarlar.py           # config.json okuyucu
 ├── adaptorler/
 │   ├── temel.py         # Ortak arayüz (HesapAdaptoru, PosAdaptoru)
