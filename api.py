@@ -101,7 +101,9 @@ def odeme_listele():
     if request.args.get("baslangic"):
         sql += " AND olusturma >= ?"
         p.append(request.args["baslangic"])
-    limit = min(int(request.args.get("limit", 100)), 1000)
+    # Sayı olmayan değer 500 hatası vermesin, negatif değer de SQLite'ta "sınırsız" anlamına
+    # gelip 1000'lik üst sınırı aşmasın diye limit 1..1000 aralığına sıkıştırılır.
+    limit = max(1, min(request.args.get("limit", 100, type=int), 1000))
     sql += " ORDER BY id DESC LIMIT ?"
     p.append(limit)
     return jsonify([talimat_json(t) for t in sorgu(sql, p)])
