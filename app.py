@@ -282,15 +282,27 @@ def talimat_yukle():
             flash("Dosya seçin.", "warning")
             return redirect(request.url)
         ham = dosya.read()
+        if ham[:2] == b"PK" or ham[:4] == b"\xd0\xcf\x11\xe0":
+            # .xlsx (ZIP) ve eski .xls (OLE) ikili dosyalardır, CSV olarak okunamaz.
+            flash("Excel dosyası doğrudan yüklenemez; Excel'de 'CSV UTF-8' olarak kaydedip yükleyin.", "danger")
+            return redirect(request.url)
         try:
             metin = ham.decode("utf-8-sig")
         except UnicodeDecodeError:
-            metin = ham.decode("cp1254")  # Excel'in Türkçe Windows varsayılanı
+            try:
+                metin = ham.decode("cp1254")  # Excel'in Türkçe Windows varsayılanı
+            except UnicodeDecodeError:
+                flash("Dosya okunamadı; UTF-8 veya Windows-1254 kodlu bir CSV dosyası seçin.", "danger")
+                return redirect(request.url)
         try:
             ayrac = csv.Sniffer().sniff(metin.splitlines()[0], delimiters=";,\t").delimiter
         except (csv.Error, IndexError):
             ayrac = ";"
         satirlar = list(csv.DictReader(io.StringIO(metin), delimiter=ayrac))
+        if not satirlar:
+            # Boş dosya için içi boş bir ödeme paketi oluşturulmasın.
+            flash("Dosyada başlık satırından sonra talimat satırı bulunamadı.", "warning")
+            return redirect(request.url)
         con = db.baglan()
         paket_id = db.calistir("INSERT INTO odeme_paketleri(ad, hesap_id, olusturan) VALUES (?,?,?)",
                                (request.form.get("paket_adi") or dosya.filename, request.form.get("hesap_id"), ku()))
