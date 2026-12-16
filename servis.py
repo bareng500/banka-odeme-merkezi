@@ -85,11 +85,21 @@ def talimat_sozluk(satir):
     return {k: satir[k] for k in satir.keys()}
 
 
+def harici_id_al(veri: dict):
+    """ERP belge/sipariş numarasını metin olarak döndürür, boşsa None.
+
+    API'den sayı olarak gelen numaralar ({"harici_id": 1045}) .strip() çağrısında
+    AttributeError verip 500 hatasına yol açıyordu. Metne çevrilince URL'deki
+    /odemeler/1045 sorgusuyla da eşleşir.
+    """
+    return str(veri.get("harici_id") or "").strip() or None
+
+
 def talimat_olustur(con, veri: dict, kullanici: str, kaynak="web"):
     """Yeni ödeme talimatı. Dönüş: (talimat_id, hatalar_listesi).
     harici_id verilmişse ve daha önce kaydedilmişse yeni kayıt açılmaz (idempotent)."""
     hatalar = []
-    harici_id = (veri.get("harici_id") or "").strip() or None
+    harici_id = harici_id_al(veri)
     if harici_id:
         mevcut = con.execute("SELECT id FROM odeme_talimatlari WHERE harici_id = ?", (harici_id,)).fetchone()
         if mevcut:
@@ -310,7 +320,7 @@ def pos_islem_olustur(con, veri: dict):
     except ValueError:
         taksit = 1
         hatalar.append("Taksit 1 ile 12 arasında olmalı")
-    harici_id = (veri.get("harici_id") or "").strip() or None
+    harici_id = harici_id_al(veri)
     if harici_id and not hatalar:
         mevcut = con.execute("SELECT siparis_no FROM pos_islemleri WHERE harici_id = ? AND durum = 'baslatildi'",
                              (harici_id,)).fetchone()
