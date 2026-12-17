@@ -110,6 +110,10 @@ cp config.ornek.json config.json   # Windows: copy config.ornek.json config.json
 python app.py
 ```
 
+Çalıştırmadan önce `config.json` içindeki `gizli_anahtar` değerini uzun, rastgele bir değerle değiştirin
+(ör. `python -c "import secrets; print(secrets.token_hex(32))"` çıktısı). Örnek dosyadaki değer herkese açık olduğundan
+yok sayılır; yerine her açılışta yeni anahtar üretilir ve oturumlar düşer.
+
 Tarayıcıda `http://localhost:5000` adresini açın. İlk giriş: **admin / admin**. Girişten hemen sonra şifreyi değiştirin.
 
 İlk çalıştırmada veritabanı oluşturulur. İçine bir Simülasyon Bankası hesabı (250.000 TL bakiye) ve bir Simülasyon Sanal POS eklenir.
@@ -119,7 +123,7 @@ Tarayıcıda `http://localhost:5000` adresini açın. İlk giriş: **admin / adm
 | Anahtar | Açıklama | Varsayılan |
 |---|---|---|
 | `veritabani` | SQLite dosya yolu | `odeme_merkezi.db` |
-| `gizli_anahtar` | Oturum ve simülasyon imzası için uzun rastgele değer | Boşsa her açılışta üretilir (oturumlar düşer) |
+| `gizli_anahtar` | Oturum ve simülasyon imzası için uzun rastgele değer | Boşsa ya da örnek dosyadaki değerde bırakılırsa her açılışta üretilir (oturumlar düşer) |
 | `ilk_yonetici_sifresi` | Yalnızca ilk kurulumda `admin` kullanıcısına verilir | `admin` |
 | `dis_adres` | Uygulamanın dışarıdan erişilen adresi. 3D Secure dönüşleri buraya yapılır | `http://localhost:5000` |
 | `zamanlayici_saniye` | Gönderim, durum sorgulama ve hesap senkronizasyonu aralığı (`0` = kapalı) | `60` |
@@ -185,6 +189,7 @@ banka-odeme-merkezi/
 ├── db.py                # SQLite şeması ve yardımcılar
 ├── dogrulama.py         # IBAN (mod-97), Luhn, tutar ayrıştırma, maskeleme
 ├── test_dogrulama.py    # dogrulama.py birim testleri: python -m unittest
+├── test_ayarlar.py      # ayarlar.py birim testleri (örnek gizli anahtarın reddi)
 ├── ayarlar.py           # config.json okuyucu
 ├── adaptorler/
 │   ├── temel.py         # Ortak arayüz (HesapAdaptoru, PosAdaptoru)
